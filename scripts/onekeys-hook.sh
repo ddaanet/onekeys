@@ -24,7 +24,8 @@ NAG=""
 
 # print_defaults -> writes the shipped default mapping to stdout. Single
 # source of truth for both seeding and reconciliation (the "OTHER" side of
-# the 3-way merge).
+# the 3-way merge). Insert a new key mid-block, not at the end: users append
+# their own keys, and a default added after the last line conflicts with them.
 print_defaults() {
     cat <<'EOF'
 c Continue
