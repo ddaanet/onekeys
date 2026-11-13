@@ -1,6 +1,6 @@
 import 'plugin-dev/release.just'
 
-precommit: check-refs
+precommit: check-refs check-size check-frontmatter check-modes
 	jq . .claude-plugin/plugin.json > /dev/null
 	jq . hooks/hooks.json > /dev/null
 	bash -n scripts/*.sh
