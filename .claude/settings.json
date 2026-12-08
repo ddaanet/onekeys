@@ -37,5 +37,12 @@
   "gitlore": {
     "enabled": true,
     "precommitCommand": "just precommit"
+  },
+  "sandbox": {
+    "filesystem": {
+      "denyWrite": [
+        "./plugin-dev"
+      ]
+    }
   }
 }
