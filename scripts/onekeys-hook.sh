@@ -24,14 +24,15 @@ NAG=""
 
 # print_defaults -> writes the shipped default mapping to stdout. Single
 # source of truth for both seeding and reconciliation (the "OTHER" side of
-# the 3-way merge).
+# the 3-way merge). Insert a new key mid-block, not at the end: users append
+# their own keys, and a default added after the last line conflicts with them.
 print_defaults() {
     cat <<'EOF'
 c Continue
 e Enter: accept defaults and go ahead
 r Retry
-h /autodrive-handoff:handoff
-H /autodrive-handoff:handoff and commit
+h /handoff:handoff
+H /handoff:handoff and commit
 p List pending tasks, no tool use allowed.
 w What do you think?
 y Yes
@@ -49,11 +50,12 @@ has_conflict_markers() {
 #
 # Inputs to the 3-way merge: MINE = MAP_FILE (live), OTHER = current
 # shipped defaults, BASE = BASE_FILE (defaults at last reconcile). A clean
-# merge is applied transparently; a conflict is written to SIDECAR with the
+# merge (including MINE and OTHER making the identical change) is applied
+# transparently; a conflict is written to SIDECAR with the
 # base section intact (so the delta is legible) and the live file is left
 # untouched -- the user resolves the sidecar, and the next run promotes it.
 reconcile() {
-    local other rc merged
+    local other rc merged clean
     mkdir -p "$(dirname "$MAP_FILE")"
     other="$(mktemp)" || return 0
     print_defaults >"$other"
@@ -84,6 +86,13 @@ reconcile() {
         set +e
         merged="$(diff3 -m "$MAP_FILE" "$BASE_FILE" "$other")"
         rc=$?
+        # Plain -m also counts an identical change on both sides as a conflict;
+        # -E does not. Its output omits the base section, so it replaces the
+        # plain result only when it merges cleanly.
+        if [[ "$rc" -eq 1 ]] && clean="$(diff3 -m -E "$MAP_FILE" "$BASE_FILE" "$other")"; then
+            merged="$clean"
+            rc=0
+        fi
         set -e
         if [[ "$rc" -eq 0 ]]; then
             # Clean merge -> apply transparently, advance base.
