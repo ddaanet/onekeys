@@ -166,6 +166,30 @@ assert_file_lacks "$MAP_FILE" "H /autodrive-handoff:handoff and commit" "upgrade
 assert_path_absent "$SIDECAR" "upgrade writes no sidecar"
 assert_file_has "$BASE_FILE" "h /handoff:handoff" "upgrade advances the base"
 
+# Already upgraded by hand: live h and H equal the new defaults while the base
+# is still the old ones. Identical changes on both sides are not a conflict.
+cp "$OLD_DEFAULTS" "$BASE_FILE"
+cp "$DEFAULTS" "$MAP_FILE"
+rm -f "$SIDECAR"
+run "h"
+assert_contains '"systemMessage":"onekeys: h → /handoff:handoff"'
+if [[ "$OUT" == *"conflict with your edits"* ]]; then
+    echo "FAIL: identical change reports a conflict"; fails=$((fails + 1))
+else
+    echo "PASS: identical change reports no conflict"
+fi
+assert_path_absent "$SIDECAR" "identical change writes no sidecar"
+if cmp -s "$DEFAULTS" "$MAP_FILE"; then
+    echo "PASS: identical change keeps the live file"
+else
+    echo "FAIL: identical change altered the live file"; fails=$((fails + 1))
+fi
+if cmp -s "$DEFAULTS" "$BASE_FILE"; then
+    echo "PASS: identical change advances the base"
+else
+    echo "FAIL: identical change did not advance the base"; fails=$((fails + 1))
+fi
+
 # Conflict: base, live, and shipped default all differ on the same key.
 # diff3 conflicts; the sidecar must carry the base section (option b).
 sed 's/^w .*/w BASEW/' "$DEFAULTS" >"$BASE_FILE"

@@ -53,8 +53,11 @@ cannot tell a user's customization from a new default — every differing
 line looks like a conflict, and a conflict with no ancestor cannot explain
 *what* delta is being combined. Persisting BASE makes the common case
 (defaults unchanged since last reconcile) a single `cmp` and the conflict
-case legible. `diff3 -m` is used precisely because it emits the base
-section (`|||||||`) in conflicts; the two-way merge styles that omit it
+case legible. `diff3 -m -E` decides the merge: it treats an identical
+change on both sides (a user who already hand-edited a line to the new
+default) as clean, where plain `diff3 -m` reports a conflict. On a real
+conflict the sidecar is written from plain `diff3 -m`, because it emits the
+base section (`|||||||`) and `-E` omits it; merge styles without the base
 would defeat the point.
 
 On conflict the live file is left strictly untouched — it is the file the

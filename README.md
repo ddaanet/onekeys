@@ -50,16 +50,19 @@ reconcile. It is the common ancestor of the merge; leave it alone.
 
 - **No clash** → the merge is applied silently. You just get the new
   defaults, your customizations intact.
-- **A clash** (you edited a line the new defaults also changed, or a line
-  next to one: `diff3` compares lines, not keys) → onekeys
+- **A clash** (you edited a line the new defaults changed differently, or a
+  line next to one: `diff3` compares lines, not keys) → onekeys
   does **not** touch your live file. It writes the merge — with the
   ancestor shown between `<<<<<<<`/`|||||||`/`>>>>>>>` markers so the
   three versions are legible — to `~/.claude/onekeyers.txt.merge` and
   nudges you once. Resolve that file, delete the markers, and the next
   onekey press promotes it into place.
 
-Requires `diff3` (from GNU diffutils, normally already present). Without
-it, onekeys falls back to seed-on-first-run and never reconciles.
+## Requirements
+
+The hook requires `jq`. `diff3` (from GNU diffutils, normally already
+present) is optional: without it, onekeys seeds a missing mapping but never
+merges updated defaults into an existing one.
 
 ## License
 
