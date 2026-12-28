@@ -153,15 +153,7 @@ assert_path_absent "$SIDECAR" "e upgrade writes no sidecar"
 # autodrive-handoff plugin) take the new h and H lines in one press. The old
 # lines must differ from the current defaults, or the upgrade tests nothing.
 OLD_DEFAULTS="$TEST_HOME/prerename.defaults"
-cat >"$OLD_DEFAULTS" <<'EOF'
-c Continue
-r Retry
-h /autodrive-handoff:handoff
-H /autodrive-handoff:handoff and commit
-p List pending tasks, no tool use allowed.
-w What do you think?
-y Yes
-EOF
+sed 's#/handoff:handoff#/autodrive-handoff:handoff#' "$DEFAULTS" >"$OLD_DEFAULTS"
 cp "$OLD_DEFAULTS" "$BASE_FILE"
 cp "$OLD_DEFAULTS" "$MAP_FILE"
 rm -f "$SIDECAR"
