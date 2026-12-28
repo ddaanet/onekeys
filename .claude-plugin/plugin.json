@@ -1,6 +1,6 @@
 {
   "name": "onekeys",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Expand single-character Claude Code prompts into full instructions via a UserPromptSubmit hook. Type c for Continue, y for Yes, etc.; mappings live in ~/.claude/onekeyers.txt.",
   "author": {
     "name": "David Allouche",
