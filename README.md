@@ -13,7 +13,7 @@ prompts pass through untouched.
 
 A hook cannot rewrite your prompt or run a slash command directly, so
 onekeys injects the expansion as authoritative intent. For slash-command
-expansions (e.g. `h → /autodrive-handoff:handoff`) Claude invokes the matching
+expansions (e.g. `h → /handoff:handoff`) Claude invokes the matching
 command/skill itself.
 
 ## Mapping
@@ -25,8 +25,8 @@ defaults on first use:
 c Continue
 e Enter: accept defaults and go ahead
 r Retry
-h /autodrive-handoff:handoff
-H /autodrive-handoff:handoff and commit
+h /handoff:handoff
+H /handoff:handoff and commit
 p List pending tasks, no tool use allowed.
 w What do you think?
 y Yes
