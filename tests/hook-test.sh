@@ -9,6 +9,7 @@ trap 'rm -rf "$TEST_HOME"' EXIT
 MAP_FILE="$TEST_HOME/.claude/onekeyers.txt"
 BASE_FILE="$TEST_HOME/.claude/onekeyers.base.txt"
 SIDECAR="$MAP_FILE.merge"
+SIDECAR_BASE="$SIDECAR.base"
 fails=0
 
 # run PROMPT -> sets OUT to the hook's stdout for that prompt.
@@ -197,6 +198,11 @@ sed 's/^w .*/w MINEW/' "$DEFAULTS" >"$MAP_FILE"
 rm -f "$SIDECAR"
 run "c"
 assert_path_present "$SIDECAR" "conflict writes a sidecar"
+if cmp -s "$DEFAULTS" "$SIDECAR_BASE"; then
+    echo "PASS: conflict saves the defaults it merged against"
+else
+    echo "FAIL: conflict did not save the defaults it merged against"; fails=$((fails + 1))
+fi
 assert_file_has "$SIDECAR" "|||||||" "sidecar carries the base section"
 assert_file_has "$SIDECAR" "BASEW" "sidecar shows the base line (legible delta)"
 assert_file_has "$MAP_FILE" "w MINEW" "conflict leaves the live file untouched"
@@ -215,7 +221,9 @@ else
 fi
 
 # Resolution promotion: a marker-free sidecar is promoted to the live file
-# and the base advances. (Base still differs from defaults going in.)
+# and the base advances. (Base still differs from defaults going in.) No saved
+# defaults file, as for a sidecar written by 0.3.9.
+rm -f "$SIDECAR_BASE"
 sed 's/^w .*/w RESOLVED/' "$DEFAULTS" >"$SIDECAR"
 run "c"
 assert_path_absent "$SIDECAR" "resolved sidecar is consumed"
@@ -224,10 +232,44 @@ assert_file_has "$MAP_FILE" "w RESOLVED" "resolution is promoted to the live fil
 assert_file_has "$BASE_FILE" "What do you think?" "promotion advances the base to defaults"
 assert_file_lacks "$BASE_FILE" "w BASEW" "promotion replaces the stale base"
 
+# Defaults changed while a conflict was pending: the sidecar was merged against
+# older defaults (no e line). Promotion takes those as the base, so the same
+# press merges the newer defaults into the resolution.
+grep -Fv 'e Enter:' "$DEFAULTS" >"$SIDECAR_BASE"
+cp "$SIDECAR_BASE" "$BASE_FILE"
+cp "$SIDECAR_BASE" "$MAP_FILE"
+sed 's/^w .*/w RESOLVED/' "$SIDECAR_BASE" >"$SIDECAR"
+run "e"
+assert_contains '"systemMessage":"onekeys: e → Enter: accept defaults and go ahead"'
+assert_file_has "$MAP_FILE" "w RESOLVED" "late merge keeps the resolution"
+if cmp -s "$DEFAULTS" "$BASE_FILE"; then
+    echo "PASS: late merge advances the base to current defaults"
+else
+    echo "FAIL: base is not the current defaults after the late merge"; fails=$((fails + 1))
+fi
+assert_path_absent "$SIDECAR" "late merge consumes the sidecar"
+assert_path_absent "$SIDECAR_BASE" "late merge consumes the saved defaults"
+
+# Newer defaults that clash with the resolution: the same press writes a new
+# sidecar, saved against the current defaults, and reports it.
+sed 's/^w .*/w OLDW/' "$DEFAULTS" >"$SIDECAR_BASE"
+cp "$SIDECAR_BASE" "$BASE_FILE"
+sed 's/^w .*/w RESOLVED/' "$DEFAULTS" >"$SIDECAR"
+run "c"
+assert_contains "conflict with your edits"
+assert_file_has "$MAP_FILE" "w RESOLVED" "re-conflict promotes the resolution first"
+assert_file_has "$BASE_FILE" "w OLDW" "re-conflict bases on the saved defaults"
+assert_file_has "$SIDECAR" "|||||||" "re-conflict writes a new sidecar"
+if cmp -s "$DEFAULTS" "$SIDECAR_BASE"; then
+    echo "PASS: re-conflict saves the current defaults"
+else
+    echo "FAIL: re-conflict did not save the current defaults"; fails=$((fails + 1))
+fi
+
 # Migration: live file present but base absent -> adopt live as
 # authoritative (create base, no merge, no sidecar).
 printf 'q Custom\n' >"$MAP_FILE"
-rm -f "$BASE_FILE" "$SIDECAR"
+rm -f "$BASE_FILE" "$SIDECAR" "$SIDECAR_BASE"
 run "c"
 assert_path_present "$BASE_FILE" "migration creates the base"
 assert_file_has "$MAP_FILE" "q Custom" "migration leaves the live file untouched"

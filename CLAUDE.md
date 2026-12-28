@@ -15,9 +15,10 @@ the rationale and `plans/2026-05-27-onekeys-design.md` for the full spec.
   `~/.claude/onekeyers.txt`, emits `additionalContext` with the
   expansion; otherwise no output. On each single-character prompt it also
   *reconciles* the mapping with the shipped defaults via a 3-way `diff3`
-  merge, using `~/.claude/onekeyers.base.txt` as the common ancestor and
-  `~/.claude/onekeyers.txt.merge` as the conflict sidecar. See
-  `docs/design.md`.
+  merge, using `~/.claude/onekeyers.base.txt` as the common ancestor,
+  `~/.claude/onekeyers.txt.merge` as the conflict sidecar and
+  `~/.claude/onekeyers.txt.merge.base` as the defaults that sidecar was
+  merged against. See `docs/design.md`.
 - `hooks/hooks.json` — registers the hook on `UserPromptSubmit`.
 - `tests/hook-test.sh` — runs the hook under a temporary `HOME`.
 - `plugin-dev/` — vendored `claude-plugin-dev` toolkit (release recipe +
@@ -49,8 +50,9 @@ a slower release-only check can be added without slowing every commit.
   otherwise.
 - **The mapping is global** (`~/.claude/onekeyers.txt`). Tests must run
   under a temporary `HOME` so they never touch the real file — and the
-  reconcile logic touches two siblings (`onekeyers.base.txt`,
-  `onekeyers.txt.merge`), so tests must account for those too.
+  reconcile logic touches three siblings (`onekeyers.base.txt`,
+  `onekeyers.txt.merge`, `onekeyers.txt.merge.base`), so tests must account
+  for those too.
 - **Reconcile runs behind the single-character gate**, never on the
   passthrough path, so the no-match cost stays a trim plus a length
   check. The default mapping lives in one place — `print_defaults` — which

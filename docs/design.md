@@ -64,8 +64,15 @@ On conflict the live file is left strictly untouched — it is the file the
 user types against, so injecting merge markers into it would be hostile.
 The merge instead lands in a sidecar (`~/.claude/onekeyers.txt.merge`) with
 a one-time `systemMessage` notice; once the user strips the markers, the
-next reconcile promotes the resolved sidecar and advances the base. The
-mainline (no conflict) stays fully transparent.
+next reconcile promotes the resolved sidecar. The mainline (no conflict)
+stays fully transparent.
+
+The defaults can change again while a conflict is pending, so the sidecar's
+ancestor is saved with it (`~/.claude/onekeyers.txt.merge.base`). Promotion
+makes that file the base and carries on into the usual comparison, merging
+any newer defaults in the same run. Taking the current defaults as the base
+instead would mark those changes as already merged. A sidecar with no saved
+file (written by 0.3.9) gets that treatment, there being no better ancestor.
 
 Reconcile runs *behind* the single-character gate, so the every-prompt
 passthrough path is unchanged. `diff3` is a soft dependency: if it is
