@@ -58,7 +58,7 @@ has_conflict_markers() {
 # untouched -- the user resolves the sidecar, and the next run promotes it,
 # then merges any defaults shipped while the conflict was pending.
 reconcile() {
-    local other rc merged clean
+    local other
     mkdir -p "$(dirname "$MAP_FILE")"
     other="$(mktemp)" || return 0
     print_defaults >"$other"
@@ -80,47 +80,51 @@ reconcile() {
             # Resolved: promote it. Its base is the defaults it was merged
             # against; a sidecar from 0.3.9 saved none, so take the current.
             mv "$SIDECAR" "$MAP_FILE"
-            if [[ -e "$SIDECAR_BASE" ]]; then
-                mv "$SIDECAR_BASE" "$BASE_FILE"
-            else
-                cp "$other" "$BASE_FILE"
-            fi
+            [[ -e "$SIDECAR_BASE" ]] || cp "$other" "$SIDECAR_BASE"
+            mv "$SIDECAR_BASE" "$BASE_FILE"
         fi
-
-        if [[ ! -e "$BASE_FILE" ]]; then
-            # Live file predates base tracking: adopt it as authoritative.
-            cp "$other" "$BASE_FILE"
-        elif cmp -s "$BASE_FILE" "$other"; then
-            : # Defaults unchanged since last reconcile -- nothing to do.
-        else
-            # Defaults changed: 3-way merge.
-            set +e
-            merged="$(diff3 -m "$MAP_FILE" "$BASE_FILE" "$other")"
-            rc=$?
-            # Plain -m also counts an identical change on both sides as a
-            # conflict; -E does not. Its output omits the base section, so it
-            # replaces the plain result only when it merges cleanly.
-            if [[ "$rc" -eq 1 ]] && clean="$(diff3 -m -E "$MAP_FILE" "$BASE_FILE" "$other")"; then
-                merged="$clean"
-                rc=0
-            fi
-            set -e
-            if [[ "$rc" -eq 0 ]]; then
-                # Clean merge -> apply transparently, advance base.
-                printf '%s\n' "$merged" >"$MAP_FILE"
-                cp "$other" "$BASE_FILE"
-                rm -f "$SIDECAR"
-            elif [[ "$rc" -eq 1 ]]; then
-                # Conflict -> sidecar (with base markers); leave MINE and BASE.
-                cp "$other" "$SIDECAR_BASE"
-                printf '%s\n' "$merged" >"$SIDECAR"
-                NAG=1
-            fi
-            # rc >= 2: diff3 trouble -> fail safe, change nothing.
-        fi
+        merge_defaults "$other"
     fi
 
     rm -f "$other"
+}
+
+# merge_defaults OTHER -> 3-way merge of the defaults in OTHER into MAP_FILE.
+# Called with no sidecar pending.
+merge_defaults() {
+    local other="$1" rc merged clean
+    if [[ ! -e "$BASE_FILE" ]]; then
+        # Live file predates base tracking: adopt it as authoritative.
+        cp "$other" "$BASE_FILE"
+        return 0
+    fi
+    # Defaults unchanged since last reconcile -- nothing to do.
+    if cmp -s "$BASE_FILE" "$other"; then
+        return 0
+    fi
+
+    set +e
+    merged="$(diff3 -m "$MAP_FILE" "$BASE_FILE" "$other")"
+    rc=$?
+    # Plain -m also counts an identical change on both sides as a conflict;
+    # -E does not. Its output omits the base section, so it replaces the plain
+    # result only when it merges cleanly.
+    if [[ "$rc" -eq 1 ]] && clean="$(diff3 -m -E "$MAP_FILE" "$BASE_FILE" "$other")"; then
+        merged="$clean"
+        rc=0
+    fi
+    set -e
+    if [[ "$rc" -eq 0 ]]; then
+        # Clean merge -> apply transparently, advance base.
+        printf '%s\n' "$merged" >"$MAP_FILE"
+        cp "$other" "$BASE_FILE"
+    elif [[ "$rc" -eq 1 ]]; then
+        # Conflict -> sidecar (with base markers); leave MINE and BASE.
+        cp "$other" "$SIDECAR_BASE"
+        printf '%s\n' "$merged" >"$SIDECAR"
+        NAG=1
+    fi
+    # rc >= 2: diff3 trouble -> fail safe, change nothing.
 }
 
 # lookup KEY -> prints the expansion for a single-character KEY, or

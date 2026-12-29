@@ -52,6 +52,9 @@ assert_file_lacks() {
         echo "PASS: $3"
     fi
 }
+assert_same_file() {
+    if cmp -s "$1" "$2"; then echo "PASS: $3"; else echo "FAIL: $3 ($2 differs from $1)"; fails=$((fails + 1)); fi
+}
 assert_path_present() {
     if [[ -e "$1" ]]; then echo "PASS: $2"; else echo "FAIL: $2 ($1 missing)"; fails=$((fails + 1)); fi
 }
@@ -180,16 +183,8 @@ else
     echo "PASS: identical change reports no conflict"
 fi
 assert_path_absent "$SIDECAR" "identical change writes no sidecar"
-if cmp -s "$DEFAULTS" "$MAP_FILE"; then
-    echo "PASS: identical change keeps the live file"
-else
-    echo "FAIL: identical change altered the live file"; fails=$((fails + 1))
-fi
-if cmp -s "$DEFAULTS" "$BASE_FILE"; then
-    echo "PASS: identical change advances the base"
-else
-    echo "FAIL: identical change did not advance the base"; fails=$((fails + 1))
-fi
+assert_same_file "$DEFAULTS" "$MAP_FILE" "identical change keeps the live file"
+assert_same_file "$DEFAULTS" "$BASE_FILE" "identical change advances the base"
 
 # Conflict: base, live, and shipped default all differ on the same key.
 # diff3 conflicts; the sidecar must carry the base section (option b).
@@ -198,11 +193,7 @@ sed 's/^w .*/w MINEW/' "$DEFAULTS" >"$MAP_FILE"
 rm -f "$SIDECAR"
 run "c"
 assert_path_present "$SIDECAR" "conflict writes a sidecar"
-if cmp -s "$DEFAULTS" "$SIDECAR_BASE"; then
-    echo "PASS: conflict saves the defaults it merged against"
-else
-    echo "FAIL: conflict did not save the defaults it merged against"; fails=$((fails + 1))
-fi
+assert_same_file "$DEFAULTS" "$SIDECAR_BASE" "conflict saves the defaults it merged against"
 assert_file_has "$SIDECAR" "|||||||" "sidecar carries the base section"
 assert_file_has "$SIDECAR" "BASEW" "sidecar shows the base line (legible delta)"
 assert_file_has "$MAP_FILE" "w MINEW" "conflict leaves the live file untouched"
@@ -242,11 +233,7 @@ sed 's/^w .*/w RESOLVED/' "$SIDECAR_BASE" >"$SIDECAR"
 run "e"
 assert_contains '"systemMessage":"onekeys: e → Enter: accept defaults and go ahead"'
 assert_file_has "$MAP_FILE" "w RESOLVED" "late merge keeps the resolution"
-if cmp -s "$DEFAULTS" "$BASE_FILE"; then
-    echo "PASS: late merge advances the base to current defaults"
-else
-    echo "FAIL: base is not the current defaults after the late merge"; fails=$((fails + 1))
-fi
+assert_same_file "$DEFAULTS" "$BASE_FILE" "late merge advances the base to current defaults"
 assert_path_absent "$SIDECAR" "late merge consumes the sidecar"
 assert_path_absent "$SIDECAR_BASE" "late merge consumes the saved defaults"
 
@@ -260,11 +247,7 @@ assert_contains "conflict with your edits"
 assert_file_has "$MAP_FILE" "w RESOLVED" "re-conflict promotes the resolution first"
 assert_file_has "$BASE_FILE" "w OLDW" "re-conflict bases on the saved defaults"
 assert_file_has "$SIDECAR" "|||||||" "re-conflict writes a new sidecar"
-if cmp -s "$DEFAULTS" "$SIDECAR_BASE"; then
-    echo "PASS: re-conflict saves the current defaults"
-else
-    echo "FAIL: re-conflict did not save the current defaults"; fails=$((fails + 1))
-fi
+assert_same_file "$DEFAULTS" "$SIDECAR_BASE" "re-conflict saves the current defaults"
 
 # Migration: live file present but base absent -> adopt live as
 # authoritative (create base, no merge, no sidecar).
