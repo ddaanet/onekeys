@@ -56,7 +56,9 @@ reconcile. It is the common ancestor of the merge; leave it alone.
   ancestor shown between `<<<<<<<`/`|||||||`/`>>>>>>>` markers so the
   three versions are legible — to `~/.claude/onekeyers.txt.merge` and
   nudges you once. Resolve that file, delete the markers, and the next
-  onekey press promotes it into place.
+  onekey press promotes it into place, then merges any defaults shipped in
+  the meantime. `~/.claude/onekeyers.txt.merge.base` records the defaults
+  that merge was made against; leave it alone too.
 
 ## Requirements
 
