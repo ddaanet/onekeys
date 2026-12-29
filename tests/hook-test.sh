@@ -227,7 +227,7 @@ assert_file_lacks "$BASE_FILE" "w BASEW" "promotion replaces the stale base"
 # older defaults (no e line). Promotion takes those as the base, so the same
 # press merges the newer defaults into the resolution.
 grep -Fv 'e Enter:' "$DEFAULTS" >"$SIDECAR_BASE"
-cp "$SIDECAR_BASE" "$BASE_FILE"
+sed 's/^w .*/w BASEW/' "$DEFAULTS" >"$BASE_FILE"
 cp "$SIDECAR_BASE" "$MAP_FILE"
 sed 's/^w .*/w RESOLVED/' "$SIDECAR_BASE" >"$SIDECAR"
 run "e"
@@ -240,7 +240,7 @@ assert_path_absent "$SIDECAR_BASE" "late merge consumes the saved defaults"
 # Newer defaults that clash with the resolution: the same press writes a new
 # sidecar, saved against the current defaults, and reports it.
 sed 's/^w .*/w OLDW/' "$DEFAULTS" >"$SIDECAR_BASE"
-cp "$SIDECAR_BASE" "$BASE_FILE"
+sed 's/^w .*/w BASEW/' "$DEFAULTS" >"$BASE_FILE"
 sed 's/^w .*/w RESOLVED/' "$DEFAULTS" >"$SIDECAR"
 run "c"
 assert_contains "conflict with your edits"
